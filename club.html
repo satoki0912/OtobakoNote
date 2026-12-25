@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>クラブの受付</title>
+<meta name="description" content="おとばこplus を使うクラブが、おとばこノートの保護者を登録する画面">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{overflow:auto;height:auto}body{display:block;min-height:100%}#top b{font-size:17px}
+.dk{max-width:1080px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:18px;align-items:start}@media(min-width:900px){.dk{grid-template-columns:1fr 1fr}.dk>.w{grid-column:1/-1}}
+#qr{background:#fff;border-radius:26px;padding:16px;width:min(260px,100%);justify-self:center}#qr svg{display:block;width:100%;height:auto}
+.drop{border:2px dashed var(--line2);border-radius:22px;padding:18px;text-align:center;display:grid;gap:10px;justify-items:center}.drop.on{border-color:var(--fp);background:var(--pick)}
+.res{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:10px}
+</style>
+</head>
+<body>
+<header id="top"><svg class="mk" viewBox="0 0 100 80" aria-hidden="true"><path class="rk" d="M50 6C78 6 94 12 94 40C94 68 78 74 50 74C22 74 6 68 6 40C6 12 22 6 50 6Z"/><path class="rd" d="M27.500 37.200C30.500 38.400 33.800 41.500 37.200 45.700C40 49.200 42.600 53 45.300 58.300L49.600 50.600C46.500 46.200 42.800 42.600 38.600 39.900C34.700 37.500 30.700 36.500 27.500 37.200Z"/><path class="bl" d="M45.300 58.600C49.200 49.800 54 42.400 59.800 35.800C64.800 30.100 70 25.700 76.500 22.300C72.600 28.200 68.200 32.700 63.700 38.200C58.300 44.800 54 51.300 50.200 59.300C48.700 62.300 46.300 62 45.300 58.600Z"/></svg><b>クラブの受付</b><span class="sp"></span><a class="tx" href="index.html" style="display:inline-flex;align-items:center;text-decoration:none">ノートへ</a></header>
+<main class="dk" id="dk">
+  <section class="cb w stack"><h2 id="st">おとばこplus を調べています</h2><p id="sd">保護者の「おとばこノート」と、このクラブのおとばこplus をつなぐ画面です。</p></section>
+  <section class="card stack" id="inv">
+    <h2>1 招待を配る</h2>
+    <label class="fld"><span>クラブの名前</span><input type="text" id="cn" maxlength="40" placeholder="例:○○フィギュアスケートクラブ"></label>
+    <label class="fld"><span>お知らせ<small>なくてもよい</small></span><textarea id="cm" maxlength="300" rows="2" placeholder="例:出欠は、前の日の夜8時までに送ってください"></textarea></label>
+    <div><h3>いっしょに届く予定</h3><p class="sub" id="dl"></p></div>
+    <button class="b go" id="snd"></button>
+    <p class="sub">予定が変わったら、もう一度送ってください。保護者のカレンダーが新しくなります。</p>
+    <details><summary class="lb" style="cursor:pointer;padding:8px 0">QRコードを出す(はじめての登録用)</summary><div class="stack" style="padding-top:8px"><div id="qr"></div><p class="sub" style="text-align:center">クラブの名前だけが入っています。予定は、上の文で送ってください。</p></div></details>
+  </section>
+  <section class="card stack" id="rcv">
+    <h2>2 届いたものを取り込む</h2>
+    <div class="drop" id="drop"><p><b>とうろくファイル</b><br><span class="sub">「とうろく_○○.otonote」。何人ぶんでもまとめて選べます</span></p><button class="b" id="pick">ファイルを選ぶ</button></div>
+    <label class="fld"><span>出欠の返事<small>何人ぶんでも、まとめてはりつけられます</small></span><textarea id="rp" rows="5" placeholder="LINE に届いた文を、ここにはりつけてください"></textarea></label>
+    <button class="b" id="rb">出欠を読みとる</button>
+  </section>
+  <section class="card stack w"><h2>登録ずみの人</h2><div id="who"></div></section>
+</main>
+<input type="file" id="ff" multiple hidden>
+<script src="link.js"></script>
+<script src="qr.js"></script>
+<script src="desk.js"></script>
+</body>
+</html>

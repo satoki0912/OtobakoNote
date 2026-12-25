@@ -1,0 +1,15 @@
+おとばこノート 1.0.0 の置き方
+
+1. GitHub で新しいリポジトリを作る(名前の例:OtobakoNote。Public にする)
+2. この中のファイルを、全部そのまま上げる(フォルダに入れず、いちばん上に置く)
+3. Settings → Pages で、Branch を main にして Save
+4. 数分たつと https://satoki0912.github.io/OtobakoNote/ で開ける
+
+おとばこplus と同じ satoki0912.github.io に置いてください。
+クラブの受付(club.html)は、同じ住所・同じブラウザの おとばこplus にだけつながります。
+
+保護者の方:開いたあと、ホーム画面に追加すると、アプリとして電波がなくても使えます。
+クラブの方:曲かけに使っている端末で https://satoki0912.github.io/OtobakoNote/club.html を開きます。
+
+中身を変えて上げ直すときは、sw.js と core.js の VERSION を同じ新しい番号にしてください。
+書体 LINE Seed JP は SIL Open Font License 1.1、qr.js(qrcode-generator)は MIT License です。

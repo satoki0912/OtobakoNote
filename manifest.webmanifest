@@ -1,0 +1,17 @@
+{
+  "name": "おとばこノート",
+  "short_name": "おとばこノート",
+  "description": "フィギュアスケートのレッスン記録とカレンダー、曲の保管",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fcfe",
+  "theme_color": "#f8fcfe",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
