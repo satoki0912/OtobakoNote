@@ -1,11 +1,11 @@
 // おとばこノート 中核(保存・かさなる画面・日付)
 'use strict';
-const VERSION = '1.0.0', $ = id => document.getElementById(id);
+const VERSION = '1.1.0', $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), p2 = n => String(n).padStart(2, '0');
 // 同じ住所に「おとばこ」たちもあるので、保存の名前は obn. で始めて混ざらないようにする
 const LS = {get(k) { try { return localStorage.getItem('obn.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('obn.' + k, v); } catch {} }, del(k) { try { localStorage.removeItem('obn.' + k); } catch {} }};
-let S = {tint: 'ice', mode: 'auto', alarm: 'day', bk: 0, view: 'cal'}; try { Object.assign(S, JSON.parse(LS.get('set') || '{}')); } catch {}
+let S = {tint: 'ice', mode: 'auto', fs: 'auto', alarm: 'day', bk: 0, view: 'cal'}; try { Object.assign(S, JSON.parse(LS.get('set') || '{}')); } catch {}
 const saveS = () => LS.set('set', JSON.stringify(S));
 
 /* ========== 絵 ========== */
@@ -58,10 +58,10 @@ async function tx(stores, mode, fn) {
 const all = s => tx(s, 'readonly', o => o.getAll()), get1 = (s, k) => tx(s, 'readonly', o => o.get(k)), put = (s, v, k) => tx(s, 'readwrite', o => { o.put(v, k); }), del = (s, k) => tx(s, 'readwrite', o => { o.delete(k); });
 
 /* ========== いまのデータ ========== */
-let kids = [], events = [], recs = [], tasks = [], tracks = [], clubs = [], myEl = []; let kid = ''; // kid:いま見ている子('' は全員)
+let kids = [], events = [], recs = [], tasks = [], tracks = [], clubs = [], myEl = [], stamps = []; let kid = ''; // kid:いま見ている子('' は全員)
 const kidOf = id => kids.find(k => k.id === id), trOf = id => tracks.find(t => t.id === id), clubOf = id => clubs.find(c => c.i === id), K = () => kidOf(kid) || kids[0];
 async function load() {
-  [kids, events, recs, tasks, tracks] = await Promise.all(['kids', 'events', 'recs', 'tasks', 'tracks'].map(all)); clubs = (await get1('kv', 'clubs')) || []; myEl = (await get1('kv', 'myEl')) || [];
+  [kids, events, recs, tasks, tracks] = await Promise.all(['kids', 'events', 'recs', 'tasks', 'tracks'].map(all)); clubs = (await get1('kv', 'clubs')) || []; myEl = (await get1('kv', 'myEl')) || []; const st = await get1('kv', 'stamps'); stamps = st || []; if (!st && events.length) await seedStamps();
   kids.sort((a, b) => (a.o || 0) - (b.o || 0)); kid = LS.get('kid') || ''; if (kids.length === 1 || !kidOf(kid)) kid = kids.length === 1 ? kids[0].id : '';
 }
 const upd = async (store, arr, o) => { const i = arr.findIndex(x => x.id === o.id); if (i < 0) arr.push(o); else arr[i] = o; await put(store, o); }, rm = async (store, arr, id) => { const i = arr.findIndex(x => x.id === id); if (i >= 0) arr.splice(i, 1); await del(store, id); };
@@ -79,6 +79,7 @@ function sheet(title, body, foot = '', o = {}) {
   el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-x]')) bye(); }); el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); bye(); } if (e.key === 'Tab') { const f = [...el.querySelectorAll('button,input,textarea,select,a[href]')].filter(x => !x.disabled && x.offsetParent); if (!f.length) return; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); } } });
   document.body.append(el); layers.push(L); syncH(); el.firstElementChild.focus({preventScroll: true}); return L;
 }
+document.addEventListener('keydown', e => { const l = layers.at(-1); if (e.key === 'Escape' && l && !l.el.contains(document.activeElement) && !l.guard?.()) l.close(); });
 const ask = (msg, ok = 'OK', o = {}) => new Promise(res => { let v = null; const L = sheet('', `<p>${esc(msg)}</p>`, `<button class="b f0" data-x>${esc(o.no || 'やめる')}</button>${(o.more || []).map(([k, l]) => `<button class="b" data-k="${k}">${esc(l)}</button>`).join('')}<button class="b ${o.warn ? 'warn' : 'pri'}" data-k="ok">${esc(ok)}</button>`, {cls: 'ask', label: msg, onClose: () => res(v)}); L.el.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { v = k; L.close(); } }); });
 let tT; function toast(msg, ms = 3200, act) {
   $('tst')?.remove(); clearTimeout(tT); const e = document.createElement('div'); e.id = 'tst'; e.setAttribute('role', 'status'); e.innerHTML = `<span>${esc(msg)}</span>${act ? `<button>${esc(act[0])}</button>` : ''}`; if (act) e.querySelector('button').onclick = () => { e.remove(); act[1](); }; document.body.append(e); tT = setTimeout(() => e.remove(), act ? Math.max(ms, 6000) : ms);
@@ -104,12 +105,12 @@ function drawTabs() {
   $('tabs').innerHTML = Object.entries(VIEWS).map(([k, [l, i]]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}><svg class="ln" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4.200C22 1.200 60 .2 97 .9L100 5.100C62 3.900 24 4 0 4.200Z"/></svg>${ic(i)}${l}${k === 'club' && kids.some(needSend) ? '<i class="dot" aria-label="送り直しがあります"></i>' : ''}</button>`).join('');
 }
 function drawKids() { $('kids').innerHTML = (kids.length > 1 ? `<button class="kid ${kid ? '' : 'on'}" role="tab" aria-selected="${!kid}" data-kid="" style="padding-left:14px">みんな</button>` : '') + kids.map(k => `<button class="kid ${k.id === kid && kids.length > 1 ? 'on' : ''}" role="tab" aria-selected="${k.id === kid}" data-kid="${k.id}">${av(k)}${esc(k.name)}</button>`).join(''); }
-function draw(top) { if (!kids.length) return; drawKids(); drawTabs(); const m = $('main'), y = top ? 0 : m.scrollTop; m.innerHTML = `<div class="v v-${view}">${DRAW[view]()}</div>`; m.scrollTop = y; const f = $('fab'); f.hidden = !(view === 'cal' || view === 'rec'); f.innerHTML = ic('add') + (view === 'cal' ? '予定' : '記録'); }
-const go = v => { view = v; S.view = v; saveS(); draw(true); };
+function draw(top) { if (!kids.length) return; drawKids(); drawTabs(); document.body.dataset.view = view; const m = $('main'), y = top ? 0 : m.scrollTop; m.innerHTML = `<div class="v v-${view}">${DRAW[view]()}</div>`; m.scrollTop = y; const f = $('fab'); f.hidden = view !== 'rec'; f.innerHTML = ic('add') + '記録'; }
+const go = v => { view = v; stOn = ''; S.view = v; saveS(); draw(true); };
 $('tabs').onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) v === view ? $('main').scrollTo({top: 0, behavior: 'smooth'}) : go(v); };
 $('kids').onclick = e => { const b = e.target.closest('[data-kid]'); if (!b || kids.length < 2) return; kid = b.dataset.kid; LS.set('kid', kid); draw(); };
 $('gear').innerHTML = ic('gear'); $('gear').onclick = () => openSet();
-$('fab').onclick = () => view === 'cal' ? editEv(null, selD) : editRec(null);
+$('fab').onclick = () => editRec(null);
 const ACT = {}; $('main').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a]?.(b.dataset, b, e); });
 // どちらの子の話か、1人に決める必要があるとき
 async function pickKid(title) { if (kidOf(kid)) return kidOf(kid); if (kids.length < 2) return kids[0]; return new Promise(res => { let v = null; const L = sheet(title, `<div class="stack">${kids.map(k => `<button class="b" data-k="${k.id}">${av(k)}${esc(k.name)}</button>`).join('')}</div>`, '', {onClose: () => res(v)}); L.el.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { v = kidOf(k); L.close(); } }); }); }

@@ -1,7 +1,20 @@
 // おとばこノート はじめの画面・設定・バックアップ・見本
 'use strict';
 const TINT = {ice: ['氷', '#d9ebf7'], aurora: ['オーロラ', '#a9e0cf'], sakura: ['さくら', '#fbcadb'], twilight: ['夕ぐれ', '#d3c9fb'], noir: ['モノクロ', '#cfd1d5'], gold: ['ゴールド', '#ecd09a']};
-function look() { const d = document.documentElement.dataset; d.tint = S.tint; S.mode === 'auto' ? delete d.mode : d.mode = S.mode; }
+/* 端末の設定に合わせる
+   ・明るい/暗い:CSS が端末の設定を見て、開いたままでもすぐに変わる。上の帯の色もそろえる
+   ・字の大きさ:iPhone・iPad は Dynamic Type、Android は端末の文字サイズ、パソコンはブラウザの字の大きさを測って、同じ割合にする
+   ・動きを減らす・コントラストを上げる も、CSS が端末の設定を見る。画面の明るさの数字そのものは、Web からは読めない */
+const FS = {auto: '端末に合わせる', l: '大', xl: '特大'};
+function devFs() {
+  const e = document.createElement('div'); e.style.cssText = 'position:absolute;visibility:hidden;width:calc(1000px*env(preferred-text-scale,1));font-size:medium'; document.body.append(e); const c = getComputedStyle(e); let k = (parseFloat(c.width) / 1000 || 1) * (parseFloat(c.fontSize) / 16 || 1);
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) { e.style.font = '-apple-system-body'; const p = parseFloat(getComputedStyle(e).fontSize); if (p > 10) k = p / 17; } e.remove(); return k;
+}
+let fsWas = 0; function look() {
+  const r = document.documentElement, d = r.dataset; d.tint = S.tint; S.mode === 'auto' ? delete d.mode : d.mode = S.mode; const z = S.fs === 'l' ? 1.18 : S.fs === 'xl' ? 1.36 : Math.max(0.9, Math.min(1.5, devFs())); r.style.setProperty('--fz', z.toFixed(3));
+  const p = document.createElement('i'); p.style.cssText = 'position:absolute;background:var(--ice)'; document.body.append(p); const bg = getComputedStyle(p).backgroundColor; p.remove(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = bg; }); const ch = fsWas && fsWas !== z; fsWas = z; return ch;
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => look()); const reLook = () => { if (!document.hidden && look() && kids.length && !layers.length) draw(); }; addEventListener('focus', reLook); addEventListener('pageshow', reLook); document.addEventListener('visibilitychange', reLook);
 const hasDemo = () => kids.some(k => k.demo), mb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1e3)) + 'KB';
 
 /* ========== はじめの画面 ========== */
@@ -20,10 +33,10 @@ function openSet() {
     <section class="card"><h3>お子さん</h3>${kids.map(k => `<div class="set"><span class="row">${av(k)}<b>${esc(k.name)}</b></span><button class="b sm" data-a="kid" data-k="${k.id}">直す</button></div>`).join('')}${kids.length < 8 ? `<button class="b wide" data-a="kid" style="margin-top:8px">${ic('add')}お子さんを足す</button>` : ''}</section>
     <section class="card stack"><h3>スマホのカレンダーへ</h3><p class="sub">これから半年ぶんの予定を、iPhone や Google のカレンダーに入れます。お知らせも、そちらから届きます。</p><label class="fld"><span>お知らせ</span><select id="al">${[['day', '前の日'], ['h2', '2時間前'], ['both', '前の日と2時間前'], ['no', 'なし']].map(([k, l]) => `<option value="${k}" ${S.alarm === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button class="b" data-a="ics">${ic('cal')}予定を書き出す</button></section>
     <section class="card stack"><h3>バックアップ</h3><p class="sub">記録はこの端末の中だけにあります。機種を変えるときや、もしものときのために、ときどき保存してください。${S.bk ? `前に保存したのは ${dtT(S.bk)}です。` : 'まだ保存していません。'}</p><div class="row" style="flex-wrap:wrap"><button class="b" data-a="bk">${ic('send')}保存する</button><button class="b" data-a="rst">戻す</button></div></section>
-    <section class="card stack"><h3>見た目</h3><div class="tin">${Object.entries(TINT).map(([k, [l, c]]) => `<button data-tn="${k}" class="${S.tint === k ? 'on' : ''}" style="background:${c}" aria-label="${l}" aria-pressed="${S.tint === k}"></button>`).join('')}</div><span class="seg" style="justify-self:start">${[['auto', '自動'], ['light', '明るい'], ['dark', '暗い']].map(([k, l]) => `<button data-md="${k}" class="${S.mode === k ? 'on' : ''}" aria-pressed="${S.mode === k}">${l}</button>`).join('')}</span></section>
+    <section class="card stack"><h3>見た目</h3><div class="tin">${Object.entries(TINT).map(([k, [l, c]]) => `<button data-tn="${k}" class="${S.tint === k ? 'on' : ''}" style="background:${c}" aria-label="${l}" aria-pressed="${S.tint === k}"></button>`).join('')}</div><span class="seg" style="justify-self:start">${[['auto', '端末に合わせる'], ['light', '明るい'], ['dark', '暗い']].map(([k, l]) => `<button data-md="${k}" class="${S.mode === k ? 'on' : ''}" aria-pressed="${S.mode === k}">${l}</button>`).join('')}</span><h3>字の大きさ</h3><span class="seg" style="justify-self:start">${Object.entries(FS).map(([k, l]) => `<button data-fz="${k}" class="${S.fs === k ? 'on' : ''}" aria-pressed="${S.fs === k}">${l}</button>`).join('')}</span><p class="sub">「端末に合わせる」にすると、スマホの明るい・暗いの切り替えや字の大きさが、そのまま反映されます。</p></section>
     <p class="sub">おとばこノート ${VERSION}・<a href="club.html" style="color:var(--alc);font-weight:700">クラブの受付</a><br>記録・写真・曲は、この端末の外には出ません。外に出るのは、自分で「送る」を押したものだけです。</p>`; }; re(); L.re = re;
   L.el.addEventListener('change', e => { if (e.target.id === 'al') { S.alarm = e.target.value; saveS(); } });
-  L.el.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset; if (q.tn) { S.tint = q.tn; saveS(); look(); re(); } if (q.md) { S.mode = q.md; saveS(); look(); re(); } if (q.a === 'kid') editKid(kidOf(q.k), re); if (q.a === 'rst') restore(); if (q.a === 'undemo') { await undemo(); L.close(); hello(); }
+  L.el.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset; if (q.tn) { S.tint = q.tn; saveS(); look(); re(); } if (q.md) { S.mode = q.md; saveS(); look(); re(); } if (q.fz) { S.fs = q.fz; saveS(); look(); re(); } if (q.a === 'kid') editKid(kidOf(q.k), re); if (q.a === 'rst') restore(); if (q.a === 'undemo') { await undemo(); L.close(); hello(); }
     if (q.a === 'ics') busy(b, async () => { const {n, f} = makeIcs(); if (!n) return toast('これからの予定がありません'); if (await sendFiles([f])) toast(`${n}件の予定を書き出しました。ファイルを開くと、カレンダーに入ります`, 6000); }); if (q.a === 'bk') busy(b, async () => { const f = await backup(); if (await sendFiles([f])) { S.bk = Date.now(); saveS(); re(); toast('バックアップを保存しました'); } }); });
 }
 function editKid(k, done) {
@@ -34,7 +47,7 @@ function editKid(k, done) {
 
 /* ========== バックアップ ========== */
 async function backup() {
-  const [fs, ps] = await Promise.all([all('files'), all('photos')]), kv = [['clubs', clubs], ['myEl', myEl]];
+  const [fs, ps] = await Promise.all([all('files'), all('photos')]), kv = [['clubs', clubs], ['myEl', myEl], ['stamps', stamps]];
   return Link.make({kind: 'all', ver: VERSION, set: {tint: S.tint, alarm: S.alarm}, data: {kids, events, recs, tasks, tracks, kv}}, [...fs.map(f => ({info: {s: 'files', id: f.id, name: f.blob.name || ''}, blob: f.blob})), ...ps.map(f => ({info: {s: 'photos', id: f.id}, blob: f.blob}))], `otobako-note-backup-${today().replace(/-/g, '')}.otonote`);
 }
 function restore() {
@@ -54,9 +67,9 @@ async function demo() {
   for (const e of E) { for (const o of [0, 1, 2, 3].map(n => addD(e.d, n * 7 * (e.rep || 9)))) if (e.rep && o < addD(t0, -9)) e.ex[o] = {paid: 1}; await upd('events', events, e); }
   const past = occs(addD(t0, -34), t0).filter(o => endAt(o) < Date.now() && o.e.k !== 'off').reverse(), T = [[3, {'2S': 2, '2T': 2, '1A': 2, 'シット': 1}, 'サルコウは踏み切りのタイミングがよくなった。つぎは、ループの右足にしっかり乗ること。', '帰りの車で「2回転ループ、もう少し」と話していました。', {FP: 2}], [2, {'2T': 2, '2Lo': 1, 'キャメル': 1, 'ステップ': 2}, 'ループは肩が先に回っている。胸をしめて、真上に跳ぶ。', '', {FP: 1, SP: 1}], [1, {'2Lo': 1, '2S': 1, 'シット': 2}, '疲れているときは、本数より1本ずつていねいに。', '学校の行事のあとで、少し眠そうでした。', {}], [3, {'2S': 2, '1Lz': 2, 'レイバック': 1, 'スパイラル': 2}, 'スパイラルの足が上がってきた。目線は遠くへ。', 'はじめて2回転サルコウがきまりました。', {SP: 2}], [2, {'2S': 1, '1F': 2, 'シット': 1, 'モホーク': 2}, 'シットスピンは、すわってから手をしめる。', '', {FP: 1}], [2, {'1A': 2, '2S': 1, 'アップライト': 2}, 'アクセルの右ひざを、もっと高く引き上げる。', '', {}]];
   for (let i = 0; i < T.length && past[i + 1]; i++) { const o = past[i + 1], [mood, el, say, memo, run] = T[i]; await upd('recs', recs, {id: uid(), kid: k.id, d: o.d, ev: o.e.id, k: o.e.k, c: '山田先生', min: mins(o.e.s, o.e.e), mood, el, say, memo, run, ph: [], at: Date.now() - i, demo: 1}); }
-  const R = recOf(); for (const [x, r, dn] of [['ループの右足に、しっかり乗る', R[0], ''], ['胸をしめて、真上に跳ぶ', R[1], ''], ['アクセルの右ひざを高く', R[5], R[1]?.d || '']]) if (r) await upd('tasks', tasks, {id: uid(), kid: k.id, x, d: r.d, rec: r.id, done: dn, demo: 1}); kid = k.id; LS.set('kid', kid);
+  const R = recOf(); for (const [x, r, dn] of [['ループの右足に、しっかり乗る', R[0], ''], ['胸をしめて、真上に跳ぶ', R[1], ''], ['アクセルの右ひざを高く', R[5], R[1]?.d || '']]) if (r) await upd('tasks', tasks, {id: uid(), kid: k.id, x, d: r.d, rec: r.id, done: dn, demo: 1}); kid = k.id; LS.set('kid', kid); await seedStamps();
 }
-async function undemo() { if (now) stopSong(); await tx(STORES, 'readwrite', (...st) => { st.forEach(s => s.clear()); }); LS.del('draft'); [kids, events, recs, tasks, tracks, clubs, myEl] = [[], [], [], [], [], [], []]; kid = ''; }
+async function undemo() { if (now) stopSong(); await tx(STORES, 'readwrite', (...st) => { st.forEach(s => s.clear()); }); LS.del('draft'); [kids, events, recs, tasks, tracks, clubs, myEl, stamps] = [[], [], [], [], [], [], [], []]; kid = ''; }
 
 /* ========== はじまり ========== */
 async function fromHash() { if (!/^#c=/.test(location.hash)) return; const [c] = await Link.find(decodeURIComponent(location.hash), 'c'); try { history.replaceState(history.state, '', location.pathname + location.search); } catch {} c ? openInvite(c) : toast('招待を読みとれませんでした。届いた文をまるごとコピーして、「クラブ」ではりつけてください', 7000); }
@@ -64,7 +77,7 @@ addEventListener('hashchange', () => { if (kids.length) fromHash(); });
 let dayN = today(); setInterval(() => { if (document.hidden || layers.length || !kids.length) return; if (dayN !== today()) { if (selD === dayN) { selD = today(); ym = selD.slice(0, 7); } dayN = today(); draw(); } else if (view === 'cal') draw(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && kids.length && !layers.length) { if (dayN !== today()) { dayN = selD = today(); ym = selD.slice(0, 7); } draw(); } });
 (async () => {
-  look(); const sp = $('spl'), t = performance.now(), bye = () => { if (!sp.isConnected) return; sp.classList.add('bye'); setTimeout(() => sp.remove(), 380); }; sp.onclick = bye;
+  if (!S.sync) { S.sync = 1; S.mode = S.fs = 'auto'; saveS(); } look(); const sp = $('spl'), t = performance.now(), bye = () => { if (!sp.isConnected) return; sp.classList.add('bye'); setTimeout(() => sp.remove(), 380); }; sp.onclick = bye;
   try { await load(); } catch (e) { console.error(e); bye(); $('main').innerHTML = '<div class="v"><div class="card empty"><h2>保存した記録を開けませんでした</h2><p>ブラウザのプライベートモードでは使えません。ふつうの画面で開き直してください。</p></div></div>'; return; }
   if (VIEWS[S.view]) view = S.view; paintMini(); if (kids.length) { draw(true); fromHash(); } else hello(); setTimeout(bye, matchMedia('(prefers-reduced-motion:reduce)').matches ? 500 : Math.max(0, 1750 - (performance.now() - t)));
   // どの記録からも使われていない写真を片づける

@@ -1,5 +1,5 @@
 // おとばこノート オフライン用。中身を変えて上げ直すときは、VERSION と core.js の VERSION を同じ値に上げる
-const VERSION = '1.0.0', CACHE = 'obn-' + VERSION;
+const VERSION = '1.1.0', CACHE = 'obn-' + VERSION;
 const FILES = ['./', './index.html', './style.css', './link.js', './core.js', './cal.js', './rec.js', './song.js', './club.js', './set.js', './tune.js', './club.html', './desk.js', './qr.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './font-regular.woff2', './font-bold.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 // 同じ住所にある「おとばこ」たちの保存分には、さわらない(obn- で始まる古いものだけ消す)
